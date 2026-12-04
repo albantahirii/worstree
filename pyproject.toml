@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "worstree"
+version = "1.0.0"
+description = "Trie (prefix tree) engine with an autocomplete CLI, HTTP API and benchmarks."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[project.scripts]
+worstree = "worstree.cli.main:main"
+
+[tool.setuptools.packages.find]
+include = ["worstree*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
