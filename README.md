@@ -101,3 +101,19 @@ after a restart or a dictionary reload (both replay SQLite).
 `data/dictionaries/english_web2.txt` is Webster's Second International (1934, public domain).
 `albanian_sample.txt` is a small hand-curated list used to demonstrate Unicode (ë, ç). Details are in
 [`data/dictionaries/README.md`](data/dictionaries/README.md).
+
+## AI assistance disclosure
+
+This project was developed with substantial help from an AI coding assistant: Claude Code (Anthropic),
+running the Claude Opus 5.5 model.
+
+- **What the assistant did:** drafted most of the source code, tests, benchmark tooling, frontend and
+  technical documentation (`SPEC.md`, this README). It also ran the tests and benchmarks and proposed
+  design options and corrections.
+- **What the team did:** set the requirements and scope (the 16 scenarios, the academic concepts, the
+  performance target). The team directed each phase and reviewed the results, chose between design
+  options, approved every correction, and is responsible for the submitted work.
+- **Measurements:** every benchmark number in this repository comes from real runs of this code
+  (`worstree bench`). None were estimated or written by hand.
+- **Git history:** commits are authored by the team member who made them. AI assistance is disclosed
+  here instead of in per-commit trailers, and applies to the whole history.
