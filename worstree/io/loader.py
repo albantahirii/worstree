@@ -28,11 +28,14 @@ class LoadReport:
 
 
 def load_dictionary(path: Path, trie: Trie) -> LoadReport:
-    """Read and validate `path`, then insert its words into `trie`. O(N·L + N log N).
+    """Read and validate `path`, then insert its words into `trie`.
+
+    O(N log N) comparisons for the sort and O(N·L) for the walks, plus one O(S_a) build
+    per I3 list.
 
     Line format: `word` or `word<TAB>frequency` (S05-R1). Invalid lines and
     duplicates are counted, never silently accepted (S05-R2). Entries are inserted
-    in sorted order so the I3 word lists only ever grow at their end during a load.
+    in sorted order, so I3 lists only grow at their end and children arrive in order (no I1 re-sort).
     """
     report = LoadReport(name=path.name)
     started = time.perf_counter()

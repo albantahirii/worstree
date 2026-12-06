@@ -11,7 +11,7 @@ def wildcard_search(trie: Trie, pattern: str, limit: Optional[int] = None) -> Tu
 
     The search explores states (node, pattern index). Each state is expanded at
     most once (memoization), which turns the exponential backtracking of `*` into
-    O(T·P) states for T reachable nodes and pattern length P.
+    at most V·P states for V trie nodes and pattern length P.
     """
     pattern = _collapse_stars(pattern)
     matches: Set[str] = set()

@@ -19,7 +19,7 @@ def fuzzy_search(trie: Trie, word: str, max_distance: int) -> FuzzyResult:
     One DP row of the edit-distance matrix is computed per Trie node, so words
     sharing a prefix share the rows for that prefix. A subtree is pruned once
     the row minimum exceeds `max_distance`, because row minima never decrease
-    along a path. Time O(V·L) for V visited nodes; space O(L·H) for the rows on the stack.
+    along a path. Time O(S_v·L) for S_v visited nodes; space O(L·H) for the rows on the stack.
     """
     if not 0 <= max_distance <= MAX_DISTANCE:
         raise ValueError(f"max_distance must be between 0 and {MAX_DISTANCE}")

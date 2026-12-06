@@ -54,7 +54,9 @@ class Trie:
     def insert(self, word: str, frequency: int = 0, trace: Optional[Trace] = None) -> bool:
         """Add `word`; return False if it was already present.
 
-        O(L) time and path memory, plus O(log M + M) per cached ancestor (insort shifts).
+        O(L) walk, at most one O(σ log σ) re-sort (I1), and per cached ancestor a an
+        `insort`: O(log M_a) comparisons + up to M_a shifted references (I3). An ancestor
+        that reaches the threshold builds its list by visiting its S_a subtree nodes.
         """
         _require_word(word)
         node = self._root
@@ -103,7 +105,12 @@ class Trie:
         return node is not None and node.prefix_count > 0
 
     def delete(self, word: str, trace: Optional[Trace] = None) -> bool:
-        """Remove `word` and prune dead nodes. O(L), plus O(log M + M) per cached ancestor."""
+        """Remove `word` and prune dead nodes. O(L), plus O(log M_a + M_a) per cached ancestor a.
+
+        Recursive, one frame per character: a stored word must be shorter than the
+        interpreter's recursion limit (about 1,000). The application guarantees at most
+        64 characters (validation.MAX_WORD_LENGTH); an absent word returns before recursing.
+        """
         _require_word(word)
         if not self.search(word):
             if trace is not None:
@@ -156,7 +163,8 @@ class Trie:
     def complete(self, prefix: str, limit: Optional[int] = None) -> List[str]:
         """All words starting with `prefix`, lexicographically.
 
-        Cached node (I3): O(L + M) list copy. Otherwise DFS: O(L + S), O(L + k·H) with `limit`.
+        Cached node (I3): O(L + M) list copy, O(L + k) with `limit`. Otherwise DFS: O(L + S);
+        with `limit` at most k·H nodes are popped (no subtree is empty) and O(k·H·σ) pushed.
         """
         _require_limit(limit)
         node = self.node_for(prefix)

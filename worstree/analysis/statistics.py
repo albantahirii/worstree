@@ -28,7 +28,7 @@ class TrieStatistics:
 
 
 def compute_statistics(trie: Trie) -> TrieStatistics:
-    """Single BFS over all T nodes: O(T) time, O(width) queue space.
+    """Single BFS over all V nodes: O(V) time, O(width) queue space.
 
     Memory is the sum of shallow `sys.getsizeof` sizes of node objects,
     children dicts, stored word strings and I3 word lists. One-character keys are

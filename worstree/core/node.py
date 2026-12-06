@@ -1,3 +1,4 @@
+"""Trie node: ordered children, end-of-word marker and the augmented fields of invariants I2 and I3."""
 from __future__ import annotations
 
 from typing import Dict, List, Optional
