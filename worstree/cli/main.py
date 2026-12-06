@@ -14,6 +14,8 @@ from ..engine import WorstreeEngine
 from ..io.loader import DictionaryError
 from ..validation import ValidationError, validate_int
 
+MAX_LIMIT = 100_000  # shared by `:limit N` and `complete --limit N`
+
 HELP = """\
 Type a prefix to list ALL its completions (S06). Commands:
   :top PREFIX [K]      ranked by learned frequency (S07)    :select WORD    count a choice
@@ -154,7 +156,7 @@ class Repl:
 
     def _set_limit(self, args: List[str]) -> None:
         value = _arg(args, 0)
-        self.limit = None if value == "all" else validate_int(value, "limit", 1, 100_000)
+        self.limit = None if value == "all" else validate_int(value, "limit", 1, MAX_LIMIT)
         self._print(f"completion limit: {self.limit or 'all'}")
 
     def _history(self, _: List[str]) -> None:
@@ -236,27 +238,29 @@ def main(argv: Optional[List[str]] = None) -> int:
     settings = Settings.from_env()
     if args.dictionary:
         settings = dataclasses.replace(settings, dictionary=args.dictionary)
+    # One boundary for user-input errors: a message on stderr and exit code 2, never a traceback.
     try:
+        # Same bounds as `:limit`, checked before the dictionary is loaded.
+        limit = validate_int(args.limit, "limit", 1, MAX_LIMIT) if args.command == "complete" else None
         engine = WorstreeEngine.instance(settings)
+        if args.command in (None, "repl"):
+            Repl(engine).run()
+        elif args.command == "complete":
+            repl = Repl(engine)
+            repl.limit = limit
+            repl.complete(args.prefix)
+        elif args.command == "stats":
+            Repl(engine).handle(":stats")
+        elif args.command == "bench":
+            from ..benchmark.runner import run_cache_tradeoff, run_suite
+            if args.cache_only:
+                run_cache_tradeoff(engine, quick=args.quick)
+            else:
+                run_suite(engine, quick=args.quick)
+        elif args.command == "serve":
+            from ..api.server import serve
+            serve(engine, args.host, args.port)
     except (ValidationError, DictionaryError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
-
-    if args.command in (None, "repl"):
-        Repl(engine).run()
-    elif args.command == "complete":
-        repl = Repl(engine)
-        repl.limit = args.limit
-        repl.complete(args.prefix)
-    elif args.command == "stats":
-        Repl(engine).handle(":stats")
-    elif args.command == "bench":
-        from ..benchmark.runner import run_cache_tradeoff, run_suite
-        if args.cache_only:
-            run_cache_tradeoff(engine, quick=args.quick)
-        else:
-            run_suite(engine, quick=args.quick)
-    elif args.command == "serve":
-        from ..api.server import serve
-        serve(engine, args.host, args.port)
     return 0

@@ -27,3 +27,19 @@ def test_one_shot_complete_command(settings, monkeypatch, capsys):
     finally:
         WorstreeEngine.reset_instance()
     assert "shkencë  shkollë" in capsys.readouterr().out
+
+
+def test_one_shot_input_errors_exit_2_without_traceback(settings, monkeypatch, capsys):
+    monkeypatch.setenv("WORSTREE_DICTIONARIES", str(settings.dictionaries_dir))
+    monkeypatch.setenv("WORSTREE_DB", str(settings.database_path))
+    WorstreeEngine.reset_instance()
+    try:
+        assert main(["--dictionary", "mini.txt", "complete", "123"]) == 2
+        assert "error: prefix may contain only" in capsys.readouterr().err
+        for limit in ("0", "-1", "100001"):  # same bounds as the interactive `:limit`
+            assert main(["--dictionary", "mini.txt", "complete", "car", "--limit", limit]) == 2
+            assert "error: limit must be between 1 and 100000" in capsys.readouterr().err
+        assert main(["--dictionary", "mini.txt", "complete", "car", "--limit", "2"]) == 0
+        assert "-- 2 of 4 completions" in capsys.readouterr().out
+    finally:
+        WorstreeEngine.reset_instance()
