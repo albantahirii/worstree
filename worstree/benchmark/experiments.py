@@ -275,6 +275,7 @@ def cache_tradeoff(words: List[str], rng: random.Random, per_length: int, repeat
         updates[f"insert_{name}"] = summarize(gc_paused(lambda: timed(trie.insert)))
         updates[f"delete_{name}"] = summarize(gc_paused(lambda: timed(trie.delete)))
 
+    # Counted after the insert/delete run: hysteresis may keep a list that a fresh load lacks.
     cached = [n for n in _all_nodes(tries["after"].root) if n.cache is not None]
     memory = {name: round(_structural_memory_kb(lambda ws: build_trie(ws, value), words) / 1024, 2)
               for name, value in variants.items()}

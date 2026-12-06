@@ -20,7 +20,8 @@ def run_suite(engine: Any, quick: bool = False, write: bool = True) -> Dict[str,
     words = engine.words()
     rng = random.Random(SEED)
     per_length, repeats = (40, 3) if quick else (200, 5)
-    sizes = (1_000, 10_000, 50_000) if quick else (1_000, 10_000, 50_000, 100_000, len(words))
+    sizes = [s for s in (1_000, 10_000, 50_000, 100_000) if s < len(words)]
+    sizes = sizes[:3] if quick else sizes + [len(words)]  # each size once, also for a small dictionary
     print(f"Benchmarking {len(words):,} words ({'quick' if quick else 'full'} run, seed {SEED})…")
 
     autocomplete = experiments.autocomplete_latency(words, rng, per_length, repeats)

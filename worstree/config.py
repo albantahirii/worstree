@@ -12,7 +12,7 @@ BENCHMARK_RESULTS_DIR = PROJECT_ROOT / "benchmarks" / "results"
 @dataclass(frozen=True)
 class Settings:
     dictionaries_dir: Path = PROJECT_ROOT / "data" / "dictionaries"
-    dictionary: str = "english_web2.txt"
+    dictionary: str = "english_50k.txt"  # english_web2.txt (234k words) is the scalability dataset
     database_path: Path = PROJECT_ROOT / "var" / "worstree.sqlite3"
 
     @classmethod
