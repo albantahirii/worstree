@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, fmt, query } from '../api'
-import { Card, ErrorText, Metric, Select, TextInput, WordList } from './ui'
+import { CHIP, Card, ErrorText, Metric, Select, TextInput, WordList } from './ui'
 
 const MODES = [
   ['all', 'All completions (S06)'],
@@ -67,36 +67,45 @@ export default function AutocompletePanel() {
   const words = mode === 'top' ? (result?.results ?? []).map((r) => r.word) : result?.results ?? []
 
   return (
-    <Card title="Autocomplete" scenarios={['S06', 'S07', 'S08', 'S13']}>
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <TextInput
-          value={prefix}
-          onChange={(e) => { setPrefix(e.target.value); setNote('') }}
-          onKeyDown={onKeyDown}
-          placeholder="Type a prefix… (Tab extends it)"
-          autoFocus
-        />
-        <Select value={mode} onChange={setMode} options={MODES} />
+    <Card title="Autocomplete" scenarios={['S06', 'S07', 'S08', 'S13']} className="min-w-0">
+      <div className="flex flex-col gap-3 md:flex-row md:items-stretch">
+        <div className="relative min-w-0 flex-1">
+          <svg aria-hidden="true" viewBox="0 0 20 20" className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-gold/70">
+            <circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+            <path d="m13 13 4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
+          <TextInput
+            size="lg"
+            className="pl-11"
+            value={prefix}
+            onChange={(e) => { setPrefix(e.target.value); setNote('') }}
+            onKeyDown={onKeyDown}
+            placeholder="Type a prefix… (Tab extends it)"
+            aria-label="Prefix"
+            autoFocus
+          />
+        </div>
+        <Select value={mode} onChange={setMode} options={MODES} label="Result mode" />
       </div>
       <ErrorText error={error} />
-      {note && <p className="mt-2 text-sm text-emerald-700 dark:text-emerald-400">{note}</p>}
+      {note && <p className="mt-3 text-sm text-mint" aria-live="polite">{note}</p>}
 
       {result && (
         <>
-          <div className="my-4 grid grid-cols-2 gap-2 md:grid-cols-4">
+          <div className="my-5 grid grid-cols-2 gap-2.5 lg:grid-cols-[1fr_1fr_1.35fr_1fr]">
             <Metric label="Words with prefix (S08, O(L))" value={fmt.int(result.total ?? words.length)} />
             <Metric label="Returned" value={fmt.int(words.length)} />
-            <Metric label="Algorithm time (Python)" value={fmt.us(result.elapsed_us)}
+            <Metric label="Algorithm time (Python)" value={fmt.us(result.elapsed_us)} emphasis="gold"
                     hint={mode === 'top' ? 'visits the whole subtree' : 'measured with perf_counter_ns'} />
-            <Metric label="HTTP round trip" value={roundTrip ? `${roundTrip.toFixed(1)} ms` : '—'} hint="network + JSON + render" />
+            <Metric label="HTTP round trip" value={roundTrip ? `${roundTrip.toFixed(1)} ms` : '—'} hint="network + JSON + render" emphasis="transport" />
           </div>
           <WordList
             words={words}
             renderWord={(w, i) => (
               <button key={i} onClick={() => select(w)} title="Select: frequency +1 (S07)"
-                className="rounded bg-slate-100 px-2 py-0.5 font-mono text-sm hover:bg-emerald-100 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-emerald-900">
+                className={`${CHIP} focus-ring transition-colors hover:border-gold/40 hover:bg-gold/[0.08] hover:text-ivory`}>
                 {w}
-                {mode === 'top' && <span className="ml-1 text-xs text-emerald-600">×{result.results[i].frequency}</span>}
+                {mode === 'top' && <span className="ml-1.5 text-[11px] text-gold">×{result.results[i].frequency}</span>}
               </button>
             )}
           />

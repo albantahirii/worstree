@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { fmt, useApi } from '../api'
-import { Button, Card, ErrorText, Metric, Select } from './ui'
+import { Button, Card, DataTable, ErrorText, Metric, Select } from './ui'
 
 export default function StructurePanel({ info, onChanged }) {
   const { run, error, busy } = useApi()
@@ -29,10 +29,10 @@ export default function StructurePanel({ info, onChanged }) {
   }
 
   return (
-    <div className="grid gap-5">
-      <Card title="Dictionary loading and validation" scenarios={['S05']}>
+    <div className="grid min-w-0 gap-5">
+      <Card title="Dictionary loading and validation" scenarios={['S05']} className="min-w-0">
         <div className="flex flex-wrap gap-2">
-          <Select value={choice} onChange={setChoice} options={(info?.dictionaries ?? []).map((d) => [d, d])} />
+          <Select value={choice} onChange={setChoice} label="Dictionary file" options={(info?.dictionaries ?? []).map((d) => [d, d])} />
           <Button onClick={load} disabled={busy}>Load into a new Trie</Button>
         </div>
         <ErrorText error={error} />
@@ -40,10 +40,10 @@ export default function StructurePanel({ info, onChanged }) {
       </Card>
 
       {stats && (
-        <Card title="Structure statistics and memory" scenarios={['S15']}>
-          <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-            <Metric label="Words (N)" value={fmt.int(stats.words)} />
-            <Metric label="Nodes (T)" value={fmt.int(stats.nodes)} hint={`${fmt.int(stats.total_characters)} characters stored`} />
+        <Card title="Structure statistics and memory" scenarios={['S15']} className="min-w-0">
+          <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3">
+            <Metric label="Words (N)" value={fmt.int(stats.words)} emphasis="gold" />
+            <Metric label="Nodes (V)" value={fmt.int(stats.nodes)} hint={`${fmt.int(stats.total_characters)} characters stored`} />
             <Metric label="Prefix sharing" value={`${(stats.prefix_sharing * 100).toFixed(1)}%`} hint="characters saved by shared paths" />
             <Metric label="Height (H)" value={stats.height} />
             <Metric label="Leaf nodes" value={fmt.int(stats.leaf_nodes)} />
@@ -52,7 +52,7 @@ export default function StructurePanel({ info, onChanged }) {
             <Metric label="Same words in a hash set" value={fmt.mib(stats.hash_set_bytes)} hint={`Trie uses ${(stats.trie_bytes / stats.hash_set_bytes).toFixed(1)}× more`} />
             <Metric label="Sorted word lists (I3)" value={fmt.mib(stats.cache_bytes)} hint={`${fmt.int(stats.cached_nodes)} nodes with ≥ 500 words; part of Trie memory`} />
           </div>
-          <p className="mt-2 text-xs text-slate-500">
+          <p className="mt-3 max-w-4xl text-xs leading-5 text-faint">
             sys.getsizeof sums shallow object sizes (nodes, children dicts, word strings, lists) and is an estimate.
             The benchmark (S16) uses tracemalloc, which counts the bytes actually allocated while building and excludes the
             shared word strings, so the two numbers measure different things and are not expected to match.
@@ -61,21 +61,18 @@ export default function StructurePanel({ info, onChanged }) {
         </Card>
       )}
 
-      <Card title="Query log (SQLite)">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs text-slate-500"><tr><th className="py-1">Time (UTC)</th><th>Operation</th><th>Query</th><th className="text-right">Results</th><th className="text-right">Algorithm</th></tr></thead>
-            <tbody className="font-mono dark:text-slate-300">
-              {history.map((row, i) => (
-                <tr key={i} className="border-t border-slate-100 dark:border-slate-800">
-                  <td className="py-1 text-xs">{row.created_at}</td><td>{row.operation}</td><td>{row.query || '""'}</td>
-                  <td className="text-right">{fmt.int(row.result_count)}</td><td className="text-right">{fmt.us(row.elapsed_us)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <div className="mt-3"><Button variant="secondary" onClick={refresh}>Refresh</Button></div>
+      <Card title="Query log (SQLite)" className="min-w-0" actions={<Button variant="secondary" onClick={refresh}>Refresh</Button>}>
+        <DataTable dense
+          head={['Time (UTC)', 'Operation', 'Query', 'Results', 'Algorithm']}
+          align={[null, null, null, 'right', 'right']}
+          rows={history.map((row) => [
+            <span key="t" className="text-[11.5px] text-muted">{row.created_at}</span>,
+            <span key="o" className="text-mint">{row.operation}</span>,
+            row.query || '""',
+            fmt.int(row.result_count),
+            <span key="a" className="text-gold">{fmt.us(row.elapsed_us)}</span>,
+          ])}
+        />
       </Card>
     </div>
   )
@@ -83,7 +80,7 @@ export default function StructurePanel({ info, onChanged }) {
 
 function LoadReport({ report }) {
   return (
-    <div className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-5">
+    <div className="mt-5 grid grid-cols-2 gap-2.5 md:grid-cols-5">
       <Metric label="File" value={report.name} />
       <Metric label="Lines read" value={fmt.int(report.lines)} />
       <Metric label="Accepted" value={fmt.int(report.accepted)} />
@@ -96,16 +93,17 @@ function LoadReport({ report }) {
 function LevelChart({ widths }) {
   const max = Math.max(...widths)
   return (
-    <div className="mt-5">
-      <h3 className="mb-2 text-sm font-medium text-slate-700 dark:text-slate-300">Nodes per depth (BFS level widths)</h3>
-      <div className="flex h-40 items-end gap-1">
+    <div className="glass-quiet mt-6 rounded-xl p-4">
+      <h3 className="mb-3 text-[12px] font-medium text-muted">Nodes per depth (BFS level widths)</h3>
+      <div className="flex h-44 items-end gap-[3px]">
         {widths.map((w, depth) => (
           <div key={depth} className="flex h-full flex-1 flex-col items-center" title={`depth ${depth}: ${fmt.int(w)} nodes`}>
             {/* The bar track takes the column's definite height, so a % height resolves. */}
             <div className="flex w-full flex-1 items-end">
-              <div className="w-full rounded-t bg-emerald-500" style={{ height: `${Math.max(1, (w / max) * 100)}%` }} />
+              <div className="w-full rounded-t-[3px] bg-gradient-to-t from-mint/25 to-mint/80 shadow-[0_0_12px_-2px_rgb(166_216_202/0.35)] transition-[height] duration-500"
+                   style={{ height: `${Math.max(1, (w / max) * 100)}%` }} />
             </div>
-            <span className="mt-1 text-[10px] text-slate-500">{depth}</span>
+            <span className="mt-1.5 font-mono text-[10px] text-faint">{depth}</span>
           </div>
         ))}
       </div>

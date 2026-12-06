@@ -1,6 +1,175 @@
 @import "tailwindcss";
 
+/* ── Design tokens ─────────────────────────────────────────────────────────
+   Dark petrol glass, champagne gold for emphasis, mint for structure.
+   Algorithm states use muted cyan / violet / green / rose, never neon. */
+@theme {
+  --color-ink-950: #050909;
+  --color-ink-900: #091313;
+  --color-ink-800: #102323;
+  --color-ink-700: #193638;
+  --color-ink-600: #355657;
+  --color-gold: #d4c29a;
+  --color-gold-soft: #b9a77e;
+  --color-mint: #a6d8ca;
+  --color-ivory: #e5eae6;
+  --color-muted: #879b98;
+  --color-faint: #5f7472;
+  --color-state-cyan: #84c3cf;
+  --color-state-violet: #a99bd6;
+  --color-state-rose: #d58d9b;
+
+  --font-sans: "Inter", "SF Pro Text", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+
 :root {
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  color-scheme: light dark;
+  color-scheme: dark;
+  font-family: var(--font-sans);
+  background: var(--color-ink-950);
+  color: var(--color-ivory);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(1200px 700px at 72% -10%, rgb(53 86 87 / 0.32), transparent 60%),
+    radial-gradient(900px 600px at 0% 30%, rgb(25 54 56 / 0.45), transparent 65%),
+    radial-gradient(1000px 800px at 50% 110%, rgb(16 35 35 / 0.9), transparent 70%),
+    var(--color-ink-950);
+  background-attachment: fixed;
+}
+
+::selection { background: rgb(212 194 154 / 0.35); color: var(--color-ivory); }
+
+/* Thin, quiet scrollbars inside panels. */
+* { scrollbar-width: thin; scrollbar-color: rgb(135 155 152 / 0.35) transparent; }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-thumb { background: rgb(135 155 152 / 0.28); border-radius: 8px; }
+*::-webkit-scrollbar-track { background: transparent; }
+
+@layer components {
+  /* Primary surface: translucent petrol glass with a lit top edge. */
+  .glass {
+    position: relative;
+    background:
+      linear-gradient(180deg, rgb(229 234 230 / 0.045), rgb(229 234 230 / 0.012) 40%),
+      linear-gradient(160deg, rgb(25 54 56 / 0.62), rgb(9 19 19 / 0.78));
+    border: 1px solid rgb(166 216 202 / 0.11);
+    box-shadow:
+      inset 0 1px 0 rgb(229 234 230 / 0.07),
+      0 1px 0 rgb(0 0 0 / 0.4),
+      0 24px 60px -28px rgb(0 0 0 / 0.75);
+    backdrop-filter: blur(18px) saturate(120%);
+    -webkit-backdrop-filter: blur(18px) saturate(120%);
+  }
+  /* Secondary surface: quieter, used for nested blocks (metrics, tables). */
+  .glass-quiet {
+    background: linear-gradient(180deg, rgb(16 35 35 / 0.62), rgb(9 19 19 / 0.55));
+    border: 1px solid rgb(166 216 202 / 0.075);
+    box-shadow: inset 0 1px 0 rgb(229 234 230 / 0.035);
+  }
+  /* Emphasis surface: a champagne-lit edge for the one value that matters most. */
+  .glass-gold {
+    background:
+      radial-gradient(120% 140% at 0% 0%, rgb(212 194 154 / 0.16), transparent 55%),
+      linear-gradient(160deg, rgb(25 54 56 / 0.7), rgb(9 19 19 / 0.85));
+    border: 1px solid rgb(212 194 154 / 0.38);
+    box-shadow:
+      inset 0 1px 0 rgb(241 227 191 / 0.18),
+      0 0 0 1px rgb(212 194 154 / 0.05),
+      0 18px 40px -22px rgb(212 194 154 / 0.35);
+  }
+  /* The Trie stage: a deep vignette that lets lit nodes glow. */
+  .stage {
+    background:
+      radial-gradient(60% 75% at 50% 38%, rgb(53 86 87 / 0.26), transparent 70%),
+      radial-gradient(40% 50% at 50% 0%, rgb(166 216 202 / 0.06), transparent 70%),
+      linear-gradient(180deg, rgb(5 9 9 / 0.55), rgb(5 9 9 / 0.85));
+    border: 1px solid rgb(166 216 202 / 0.08);
+    box-shadow: inset 0 0 80px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(229 234 230 / 0.04);
+  }
+  .hairline { border-color: rgb(166 216 202 / 0.08); }
+  .focus-ring:focus-visible {
+    outline: 2px solid rgb(212 194 154 / 0.85);
+    outline-offset: 2px;
+  }
+  .text-gradient-gold {
+    background: linear-gradient(180deg, #f1e3bf, #c9b386);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+/* ── Motion ──────────────────────────────────────────────────────────────── */
+
+/* A short light segment travelling along an edge (pathLength = 100). */
+@keyframes edge-travel {
+  from { stroke-dashoffset: 18; opacity: 0; }
+  12% { opacity: 1; }
+  88% { opacity: 1; }
+  to { stroke-dashoffset: -100; opacity: 0; }
+}
+.edge-light {
+  stroke-dasharray: 18 100;
+  animation: edge-travel 620ms cubic-bezier(0.45, 0, 0.25, 1) forwards;
+}
+
+/* An edge being lit: its stroke draws from parent to child. */
+@keyframes edge-draw {
+  from { stroke-dashoffset: 100; }
+  to { stroke-dashoffset: 0; }
+}
+.edge-draw {
+  stroke-dasharray: 100 100;
+  animation: edge-draw 360ms ease-out both;
+}
+
+/* A node lighting up. */
+@keyframes node-in {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: scale(1); }
+}
+.node-in {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: node-in 300ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+/* The current step breathes. */
+@keyframes node-pulse {
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50% { opacity: 0.15; transform: scale(1.35); }
+}
+.node-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: node-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.fade-up { animation: fade-up 260ms ease-out both; }
+
+@keyframes live-dot {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(166 216 202 / 0.45); }
+  50% { box-shadow: 0 0 0 5px rgb(166 216 202 / 0); }
+}
+.live-dot { animation: live-dot 2.4s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+  .edge-light, .node-pulse, .live-dot { animation: none !important; opacity: 0 !important; }
+  .live-dot { opacity: 1 !important; }
 }
