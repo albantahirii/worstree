@@ -1,4 +1,5 @@
 """Validation, loading, statistics, database consistency, concurrency and the singleton."""
+import dataclasses
 import sqlite3
 import threading
 
@@ -133,6 +134,20 @@ def test_state_survives_restart(settings):
     assert second.complete("car")["results"] == ["card", "care", "cargo", "cart"]
     assert second.top_k("car", 1)["results"] == [{"word": "cart", "frequency": 2}]
     second.close()
+
+    # A file word deleted and re-added restarts at frequency 0, both live and after a restart.
+    (settings.dictionaries_dir / "ranked.txt").write_text("card\t5\ncare\n", encoding="utf-8")
+    ranked = dataclasses.replace(settings, dictionary="ranked.txt")
+    third = WorstreeEngine(ranked)
+    third.delete("card")
+    third.insert("card")
+    third.select("card")
+    live = third.top_k("car", 2)["results"]
+    third.close()
+    fourth = WorstreeEngine(ranked)
+    assert fourth.top_k("car", 2)["results"] == live == [{"word": "card", "frequency": 1},
+                                                          {"word": "care", "frequency": 0}]
+    fourth.close()
 
 
 def test_failed_commit_leaves_trie_unchanged(engine, monkeypatch):

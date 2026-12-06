@@ -63,7 +63,11 @@ class WorstreeEngine:
         self._load_report: Optional[LoadReport] = None
         self._version = 0  # bumped on every structural change; keys the statistics cache
         self._stats_cache: Optional[Tuple[int, TrieStatistics]] = None
-        self.load(settings.dictionary)
+        try:
+            self.load(settings.dictionary)
+        except BaseException:
+            self._db.close()  # the half-built engine is discarded; do not leak its connection
+            raise
 
     def close(self) -> None:
         self._db.close()
@@ -82,10 +86,11 @@ class WorstreeEngine:
         with self._lock.write():
             # Replaying under the write lock means no mutation can commit between replay and swap.
             for word, action in self._db.mutations(name):
+                trie.delete(word)  # no-op unless the file has the word
                 if action == "insert":
+                    # An "insert" row for a file word means it was deleted and re-added, which
+                    # restarted its frequency at 0; delete + insert replays exactly that.
                     trie.insert(word)
-                else:
-                    trie.delete(word)
             for word, count in self._db.selections(name):
                 if trie.search(word):
                     trie.increment_frequency(word, count)
